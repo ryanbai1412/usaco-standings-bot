@@ -188,6 +188,9 @@ fn is_mention_prefix(prefix: &str) -> bool {
 /// Global command check that intercepts commands invoked via the deprecated
 /// `s;` text prefix, replying with a warning instead of running them. Mention
 /// and slash command invocations are unaffected.
+///
+/// Without the MESSAGE_CONTENT intent this only fires in DMs, since Discord no
+/// longer delivers the content of plain `s;` messages sent in guilds.
 async fn deprecation_check(ctx: Context<'_>) -> anyhow::Result<bool> {
     if let Context::Prefix(pref) = ctx {
         if !is_mention_prefix(pref.prefix) {
@@ -633,7 +636,10 @@ async fn main() -> anyhow::Result<()> {
         .build();
 
     let token = env::var("DISCORD_TOKEN").context("looking for discord token")?;
-    let intents = GatewayIntents::MESSAGE_CONTENT | GatewayIntents::non_privileged();
+    // Without the privileged MESSAGE_CONTENT intent, message content is only
+    // delivered in DMs, in messages that mention the bot, and in replies to the
+    // bot, which is all the `s;` deprecation notice and mention commands need.
+    let intents = GatewayIntents::non_privileged();
 
     let mut client = serenity::ClientBuilder::new(token, intents)
         .framework(framework)
